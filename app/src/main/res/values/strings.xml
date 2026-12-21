@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">mini</string>
+    <string name="hint">Search or type URL</string>
+</resources>
