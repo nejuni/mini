@@ -75,6 +75,9 @@ class MainActivity : Activity() {
             }
         }
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
+        web.isLongClickable = true
+        web.setOnLongClickListener { true }
+        web.isHapticFeedbackEnabled = false
         setupLongPressCopy()
 
         bar = EditText(this).apply {
@@ -156,7 +159,11 @@ class MainActivity : Activity() {
                     else -> null
                 }
             }
-            copyLink(link)
+            if (link.isNullOrEmpty()) {
+                Toast.makeText(this, "DEBUG: no link found under finger", Toast.LENGTH_SHORT).show()
+            } else {
+                copyLink(link)
+            }
         }
     }
 
@@ -175,9 +182,14 @@ class MainActivity : Activity() {
                     if (Math.abs(e.x - startX) > slop || Math.abs(e.y - startY) > slop)
                         handler.removeCallbacks(copyRunnable)
                 }
+                MotionEvent.ACTION_CANCEL -> {
+                    if (e.eventTime - e.downTime < 2000) {
+                        Toast.makeText(this, "DEBUG: touch cancelled at " + (e.eventTime - e.downTime) + "ms", Toast.LENGTH_SHORT).show()
+                    }
+                    handler.removeCallbacks(copyRunnable)
+                }
                 MotionEvent.ACTION_POINTER_DOWN,
-                MotionEvent.ACTION_UP,
-                MotionEvent.ACTION_CANCEL -> handler.removeCallbacks(copyRunnable)
+                MotionEvent.ACTION_UP -> handler.removeCallbacks(copyRunnable)
             }
             false
         }
