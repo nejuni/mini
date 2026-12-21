@@ -59,9 +59,11 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                     if (!bar.hasFocus()) bar.setText(url)
+                    view.evaluateJavascript(touchJs, null)
                 }
                 override fun onPageFinished(view: WebView, url: String) {
                     if (!bar.hasFocus()) bar.setText(url)
+                    view.evaluateJavascript(touchJs, null)
                 }
             }
             webChromeClient = object : WebChromeClient() {
@@ -112,20 +114,49 @@ class MainActivity : Activity() {
     private var startX = 0f
     private var startY = 0f
 
-    private val copyRunnable = Runnable {
-        val r = web.hitTestResult
-        val raw = when (r.type) {
-            WebView.HitTestResult.SRC_ANCHOR_TYPE,
-            WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE,
-            WebView.HitTestResult.IMAGE_TYPE -> r.extra
-            else -> null
+    private val touchJs = """
+        (function(){
+          if(window.__miniInit)return;
+          window.__miniInit=1; window.__miniLink='';
+          document.addEventListener('touchstart',function(e){
+            var l='';
+            try{
+              var t=e.target;
+              var a=t.closest&&t.closest('a[href]');
+              if(a){l=a.href;}
+              else{var i=t.closest&&t.closest('img'); if(i)l=i.currentSrc||i.src||'';}
+            }catch(x){}
+            window.__miniLink=(typeof l==='string')?l:'';
+          },{capture:true,passive:true});
+        })();
+    """.trimIndent()
+
+    private fun copyLink(raw: String?) {
+        if (raw.isNullOrEmpty() || !(raw.startsWith("http://") || raw.startsWith("https://"))) return
+        val clip = ClipData.newPlainText("link", cleanUrl(raw))
+        (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
         }
-        if (!raw.isNullOrEmpty() && (raw.startsWith("http://") || raw.startsWith("https://"))) {
-            val clip = ClipData.newPlainText("link", cleanUrl(raw))
-            (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
-            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-                Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
+    }
+
+    private val copyRunnable = Runnable {
+        web.evaluateJavascript("(function(){return window.__miniLink||''})()") { v ->
+            var link: String? = try {
+                org.json.JSONTokener(v ?: "").nextValue()?.toString()
+            } catch (e: Exception) {
+                null
             }
+            if (link.isNullOrEmpty() || link == "null") {
+                val r = web.hitTestResult
+                link = when (r.type) {
+                    WebView.HitTestResult.SRC_ANCHOR_TYPE,
+                    WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE,
+                    WebView.HitTestResult.IMAGE_TYPE -> r.extra
+                    else -> null
+                }
+            }
+            copyLink(link)
         }
     }
 
