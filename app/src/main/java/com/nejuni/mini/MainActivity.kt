@@ -23,7 +23,7 @@ class MainActivity : Activity() {
 
     private lateinit var web: WebView
     private lateinit var bar: EditText
-    private lateinit var progress: ProgressBar
+    private lateinit var progressBar: ProgressBar
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -36,11 +36,11 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.WHITE)
         }
 
-        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+        progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             visibility = android.view.View.GONE
         }
-        root.addView(progress, LinearLayout.LayoutParams(-1, dp(3)))
+        root.addView(progressBar, LinearLayout.LayoutParams(-1, dp(3)))
 
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
@@ -59,8 +59,8 @@ class MainActivity : Activity() {
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView, newProgress: Int) {
-                    progress.progress = newProgress
-                    progress.visibility =
+                    progressBar.progress = newProgress
+                    progressBar.visibility =
                         if (newProgress in 1..99) android.view.View.VISIBLE else android.view.View.GONE
                 }
             }
